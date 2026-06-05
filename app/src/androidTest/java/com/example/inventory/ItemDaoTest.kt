@@ -107,6 +107,27 @@ class ItemDaoTest {
         assertEquals(allItems[1], Item(2, "Bananas", 5.0, 50))
     }
 
+    @Test
+    @Throws(Exception::class)
+    fun daoInsert_duplicateId_isIgnoredAndKeepsOriginal() = runBlocking {
+        // Insert the original item
+        itemDao.insert(item1)
+
+        // Attempt to insert a different item with the same id. Because the
+        // DAO uses OnConflictStrategy.IGNORE this insert should be ignored
+        // and no exception should be thrown.
+        val conflictingItem = Item(1, "Oranges", 99.9, 1)
+        itemDao.insert(conflictingItem)
+
+        // Verify the database still contains the original item only
+        val allItems = itemDao.getAllItems().first()
+        assertEquals(1, allItems.size)
+        assertEquals(item1, allItems[0])
+        // Also verify getting by id returns the original
+        val item = itemDao.getItem(1)
+        assertEquals(item1, item.first())
+    }
+
     private suspend fun addOneItemToDb() {
         itemDao.insert(item1)
     }
